@@ -153,4 +153,52 @@ _TV3 điền._
 
 ## Phần 4 · OMS mặt nạ & box (TV4 · `src/qc_oms_matna.py`)
 
-_TV4 điền._
+### Prompt
+
+Bạn là trợ lý viết quy tắc QC cho nhãn OMS cabin. Chỉ dùng schema COCO 1.0,
+`attributes` của person/seatbelt và `pose_points.csv`; không suy đoán từ ảnh
+ngoài dữ liệu được cung cấp. Trả về các cờ có đúng các trường
+`phan, doi_tuong, vi_tri, quy_tac, muc, bai, chi_tiet`.
+
+Quy tắc bắt buộc:
+
+1. Bài 1 — với mỗi `person`, kiểm tra `seat`, `age`, `belt` không trống;
+   `age=child` ở `seat=S1` là `tre_ghe_lai`; nhiều person cùng ghế là
+   `trung_ghe`, ngoại lệ hợp lệ là đúng một `adult` và một `child` cùng ghế.
+   Không cờ `can_review=true` của trẻ vì đây là hàng chờ kiểm tay hợp lệ.
+2. Bài 2 — người `belt=fastened` và không bị che khuất phải có mask
+   `category=seatbelt`, `part=diagonal` cùng ghế; cờ `thieu_mat_na`.
+   Cổ tay pose 10/11 chỉ cờ khi có tọa độ, `occluded=0`, `outside=0` và
+   điểm nằm trong vùng polygon mask diagonal; cờ `mat_na_phu_tay`.
+   Hai mask diagonal cùng ảnh chồng trên 30% diện tích mask nhỏ hơn là
+   `mat_na_trung`. Rasterize polygon ở đúng kích thước ảnh, không dùng bbox
+   thay cho polygon khi polygon có sẵn.
+3. Người bị che khuất không đủ bằng chứng để tự kết luận thiếu mask; để người
+   kiểm tay xem xét. Mask phải được đối chiếu bằng `image_id`, `ann=<id>` và
+   `seat`; không sửa dữ liệu đầu vào.
+4. Ràng buộc kiểm thử: dùng mã quy tắc trong `docs/ma-quy-tac.md`, không cờ
+   các ca hợp lệ, mở ảnh bằng `xem.py` trước khi quyết định lỗi thật hay hợp lệ,
+   và ghi bằng chứng ảnh/tọa độ cho issue list.
+
+### Thử trước khi tin
+
+| Nhóm | 5 ca SAI cố ý | Kết quả mong đợi |
+|---|---|---|
+| OMS Bài 1 | person thiếu `belt`; child ở S1; hai adult cùng ghế; person thiếu `seat`; person thiếu `age` | 5 cờ đúng mã `thieu_thuoc_tinh`/`tre_ghe_lai`/`trung_ghe` |
+| OMS Bài 2 | belt fastened không có diagonal; diagonal phủ cổ tay Visible; hai diagonal chồng >30%; polygon mask lệch khỏi person; mask có `part=lap` nhưng thiếu diagonal | 3 nhóm cờ đúng: `thieu_mat_na`, `mat_na_phu_tay`, `mat_na_trung`; ca polygon/part sai không bị bỏ qua |
+
+| Nhóm | 5 ca ĐÚNG đối chứng | Kết quả mong đợi |
+|---|---|---|
+| OMS Bài 1 | adult + child cùng ghế; child có `can_review=true`; child ở S2; person đủ seat/age/belt; hai person khác ghế | 0 cờ OMS Bài 1 |
+| OMS Bài 2 | belt fastened có diagonal cùng ghế; cổ tay nằm ngoài mask; hai mask chồng ≤30%; người bị che khuất thiếu mask; belt not_fastened không có diagonal | 0 cờ TODO-6 |
+
+### Kết quả thử và kiểm tay
+
+- `python -m pytest -q`: **29 passed**.
+- Trên `luyen/CAB-L01`: bắt đúng `thieu_mat_na` và `mat_na_phu_tay`,
+  không có cờ OMS nhầm; precision và recall bắt buộc đều **100%**.
+- Trên `lo/CAB-B01`: report ghi nhận các cờ OMS mức cao gồm `thieu_mat_na`
+  và `mat_na_phu_tay`; TV4 đã mở toàn bộ cờ OMS mức cao và kiểm thêm các mẫu
+  OMS ngoài cờ theo `group_report.md`.
+- Giới hạn: các lỗi nâng cao như belt không có căn cứ, seat theo hông và
+  child seat trống cần kiểm tay hoặc triển khai checker cộng điểm riêng.
