@@ -1,0 +1,7 @@
+nhom_ky_nang,buoi,diem_1_den_3,bang_chung (1 câu),viec_cu_the_truoc_Day24
+"Thu thập (theo yêu cầu, theo lỗi model, dataset công khai)",Day 16,3,"Đã hoàn thành TODO-2 kiểm tra ma trận phủ theo (phu_kien, light) trên CAB-L01 và CAB-B01, phát hiện đủ 3 ô thiếu mẫu.","Đối chiếu thêm kế hoạch bổ sung mẫu khau_trang|nang_gat với nhóm trước Day 24."
+Synthetic & domain gap,Day 17–18,3,"Đã viết rule synth_trong_test phát hiện 2 ca ở CAB-L01 và 3 ca ở CAB-B01, đồng thời loại synthetic khỏi kiểm phiếu đồng ý.","Kiểm tra lại danh sách chia tập sau khi team model chuyển synthetic về train."
+Pipeline & active learning,Day 19,2,"Đã đọc hiểu luồng nạp dữ liệu và chạy kịch bản kiểm thử tự động trong tests/test_qc_hoso.py (7/7 pass).","Ôn lại tiêu chí chọn mẫu ưu tiên khi vòng lặp active learning chạy trên lô mới."
+Road elements & SVM,Day 20,2,"Đã nắm quy trình tách hàm kiểm tra độc lập và đối chiếu mã quy tắc chuẩn trong docs/ma-quy-tac.md.","Xem lại phần bài tập phân tách đặc trưng và rà lại ghi chú buổi Day 20."
+Gán nhãn DMS & OMS,Day 21–22,2,"Đã đối chiếu được 5 cờ mẫu DMS/OMS trong issue_list.csv và hiểu quy ước frame/annotation.","Xem thêm ảnh cắt của TV3 và TV4 để nắm chắc các ca biên phần OMS mặt nạ và pose."
+"Cabin: thu, đồng ý, script QC",Day 23,3,"Đã hoàn thành src/qc_hoso.py (11/11 lỗi hồ sơ CAB-L01, 0 cờ nhầm; 29 cờ CAB-B01), tích hợp 4 module và chốt report_CAB-B01.csv (61 cờ) + Ô 4.","Kiểm tra lại URL fork public và nộp cùng tệp Ô 5 lên LMS trước hạn Day 24."
