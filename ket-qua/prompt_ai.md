@@ -121,9 +121,10 @@ Thử trên dữ liệu thật:
   003 nhắm mắt thiếu sự kiện, 009 nhãn mắt sai), **0** cờ DMS nhầm; **không** cờ bẫy CAB-L01-005 (đeo kính, EAR mở ~0,21).
   Ngưỡng chung 0,2 trên cùng clip cab_9002 cờ nhầm 75 frame.
 - Hiệu chỉnh MAR trên cả hai lô: `talk` ≤ 0,29, `yawn` ≥ 0,59 -> chọn ngưỡng 0,5 và đoạn ≥ 10 frame để bỏ frame chuyển tiếp.
-- Lô chấm `lo/CAB-B01`: 10 cờ từ TODO-3/4 và MAR (cab_1001, 1003, 1004, 1007, 1008), mở bằng `xem.py` để xác nhận
-  rồi ghi vào `issue_list.csv`. Ca cần người quyết: cab_1003 154-171 chỉ **mắt trái** EAR thấp -> nghi lóa kính (sửa điểm Bài 3)
-  chứ không phải nhãn sai.
+- Lô chấm `lo/CAB-B01`: 10 cờ từ TODO-3/4 và MAR (cab_1001, 1003, 1004, 1007, 1008), đã mở hết bằng `xem.py`:
+  gộp thành 7 lỗi thật I-034…I-040 trong `issue_list.csv` (3 cặp cờ trỏ cùng một lỗi: cab_1001, cab_1004, cab_1007).
+  Ca "cờ đúng nhưng sửa khác chỗ": I-036 cab_1003 154-171 chỉ **mắt trái** EAR thấp, ảnh f160 có đốm lóa trên kính
+  -> sửa điểm Bài 3, giữ nhãn `eye=open`.
 
 ### Chỗ phải rà và sửa trong code AI viết
 
