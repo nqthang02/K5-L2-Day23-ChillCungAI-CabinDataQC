@@ -95,10 +95,9 @@ def todo6_bai2_mat_na(L, flag):
                              "cao", "Bài 2", f"mask ann={mask['id']} phủ cổ tay point={row['point']} của person ann={person['id']}")
                         break
 
-    # 3) Hai mask diagonal chồng nhau trên 30% diện tích mask nhỏ hơn.
+    # 3) Hai mask dây an toàn (cùng hoặc khác part) chồng nhau trên 30% diện tích mask nhỏ hơn.
     for image_id, anns in L["anh"].items():
-        masks = [a for a in anns if _cat_name(L, a) == "seatbelt" and
-                 a.get("attributes", {}).get("part") == "diagonal"]
+        masks = [a for a in anns if _cat_name(L, a) == "seatbelt"]
         raster = {a["id"]: _mask(L, image_id, a) for a in masks}
         for i, left in enumerate(masks):
             for right in masks[i + 1:]:
@@ -109,7 +108,7 @@ def todo6_bai2_mat_na(L, flag):
                 overlap = int(np.logical_and(a, b).sum())
                 if smaller and overlap / smaller > 0.30:
                     flag("oms", image_id, f"ann={left['id']};{right['id']}", "mat_na_trung",
-                         "cao", "Bài 2", f"hai mask diagonal chồng {overlap / smaller:.1%} diện tích mask nhỏ hơn")
+                         "cao", "Bài 2", f"hai mask dây an toàn chồng {overlap / smaller:.1%} diện tích mask nhỏ hơn")
 
 
 def tuychon_oms_nang_cao(L, flag):
