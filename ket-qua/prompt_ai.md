@@ -149,7 +149,55 @@ Thử trên dữ liệu thật:
 
 ## Phần 3 · Landmark & Pose (TV3 · `src/qc_landmark_pose.py`)
 
-_TV3 điền._
+### Prompt
+
+1. **Dữ liệu vào**
+   - `dms/face_points.csv`: `clip, frame, group, skeleton, point_id (0–49), x, y, occluded (0|1), outside (0|1)`.
+     7 skeleton (`longmaytrai` 0–4, `longmayphai` 5–9, `songmui` 10–13, `mattrai` 14–21, `matphai` 22–29, `moingoai` 30–41, `moitrong` 42–49); **trái/phải tính theo ảnh**.
+   - `dms/frames.csv`: `clip, frame, face_x1, face_y1, face_x2, face_y2, eye, mouth, head, gaze, can_review`.
+   - `oms/instances_default.json` (COCO 1.0) & `oms/pose_points.csv`: `image_id, person_ann_id, point (1–17), x, y, occluded, outside, scope`.
+     **L = bên trái ảnh = số lẻ**, **R = bên phải ảnh = số chẵn** (vai 6=R / 7=L, hông 12=R / 13=L; mốc đầu 1–5; ngưỡng Visible tối thiểu = 6).
+   - Đã nạp sẵn trong dict `L`: `L["frames"][clip]`, `L["diem"][(clip, frame)]`, `L["anh"][image_id]`, `L["ten_lop"]`, `L["pose"][person_ann_id]`. Hằng số có sẵn trong `cabin_chuan.py`: `SKELETON`, `MOC_DAU`, `NGUONG_POSE_VISIBLE`.
+2. **Quy tắc** (chép từ docstring TODO-5, TODO-7, tuỳ chọn Vị trí Bài 3 trong `src/kiem_cabin.py`, guideline Day 21–22 và `docs/ma-quy-tac.md`, không đoán)
+   - **TODO-5 (Bài 3, `phan="dms"`, gộp frame liên tiếp thành đoạn `start-end`)**:
+     - Point ID lặp trong cùng `group` -> `trung_point_id`.
+     - Skeleton thiếu hẳn (không có dòng nào trong frame; lưu ý khẩu trang `outside=1` vẫn có dòng nên không phải thiếu skeleton) -> `thieu_skeleton`.
+     - Điểm đồng thời `occluded=1` và `outside=1` -> `occ_va_out`.
+     - Đảo trái/phải theo ảnh: trung bình `x` của `mattrai` (14–21) ≥ `matphai` (22–29) hoặc `longmaytrai` (0–4) ≥ `longmayphai` (5–9) -> `dao_trai_phai`.
+   - **TODO-7 (Bài 4, `phan="oms"`, `vi_tri="ann=<id>"`, mức `cao`)**:
+     - Box `person` không có skeleton pose nào -> `thieu_pose`.
+     - Điểm pose đồng thời `occluded=1` và `outside=1` -> `pose_occ_out`.
+     - Dưới 6 điểm Visible (`occluded=0`, `outside=0`, `x != ""`) khi còn mốc đầu 1–5 mà `scope` khác `UNCERTAIN_SCOPE` -> `pose_thieu_scope`.
+     - Đảo L/R theo ảnh ở vai (`x(7) >= x(6)`) hoặc hông (`x(13) >= x(12)`) -> `pose_dao_lr`. **Không** kiểm cổ tay (10/11) vì khoanh tay là hợp lệ.
+   - **(+) Vị trí Bài 3 (`phan="dms"`)**:
+     - Điểm có toạ độ và `outside=0` nằm ngoài hộp mặt (`face_x1..face_y2`) -> `diem_ngoai_hop`.
+     - Toàn bộ skeleton nhảy > 10% bề rộng mặt giữa 2 frame liên tiếp -> `nhay_diem` (dùng trung vị dịch chuyển các điểm trong skeleton để phân biệt với lỗi 1 điểm đơn lẻ ngoài hộp; bỏ qua ranh giới `dao_trai_phai` và frame hồi về sau spike 1 frame).
+     - Thứ tự dọc `mắt < mũi < miệng` -> `thu_tu_doc` (mức `thap`; bỏ qua điều kiện `mắt >= mũi` khi `head=up` vì mặt ngửa trước camera táp-lô là hợp lệ).
+3. **Kết quả ra**: gọi `flag(phan, doi_tuong, vi_tri, quy_tac, muc, bai, chi_tiet)` với `phan="dms"` (`doi_tuong=clip`, `vi_tri="start-end"`) hoặc `phan="oms"` (`doi_tuong=image_id`, `vi_tri="ann=<id>"`).
+4. **Ràng buộc**: chỉ dùng thư viện chuẩn (`math`, `statistics`, `collections`); mỗi hàm nhận `(L, flag)` và không `import kiem_cabin`; không đọc ảnh/video; không sửa dữ liệu đầu vào.
+
+### Thử trước khi tin (`python -m unittest tests/test_qc_landmark_pose.py -v`)
+
+| Bộ thử | 5 ca SAI cố ý (kỳ vọng 5 cờ) | Cờ ra | 5 ca ĐÚNG đối chứng (kỳ vọng 0 cờ) | Cờ ra |
+|---|---|---|---|---|
+| TODO-5 Bài 3 | trùng Point ID 20 (f0-1) · thiếu hẳn `longmayphai` (f2-3) · điểm 33 `occ+out` (f4) · đảo trái/phải mắt (f5-6) · đảo trái/phải lông mày (f8-9) | 5/5 đúng mã, đúng đoạn | 50 điểm hợp lệ · khẩu trang `outside=1` · mắt `occluded=1` · mặt dịch nhẹ 10px · 2 group F1/F2 độc lập dùng bộ 0–49 | 0 |
+| TODO-7 Bài 4 | `person` thiếu pose · điểm 14 `occ+out` · 5 điểm đầu Visible thiếu `UNCERTAIN_SCOPE` · đảo vai `x(7)>x(6)` · đảo hông `x(13)>x(12)` | 5/5 đúng mã, đúng `ann=` | pose đủ 17 điểm · khoanh tay `x(11)>x(10)` · 5 điểm có `UNCERTAIN_SCOPE` · đúng 6 điểm Visible (biên) · box `item` (không phải `person`) | 0 |
+| (+) Vị trí Bài 3 | điểm 12 ngoài cạnh phải hộp · skeleton `mattrai` nhảy 15% w (f4) · điểm 0 ngoài cạnh trên hộp · mắt ≥ mũi khi `head=front` · mũi ≥ miệng | 5/5 đúng mã, không báo trùng frame hồi về | điểm đúng trong hộp · chuyển động mượt 8% w (≤ 10%) · khẩu trang `outside=1` · `head=up` mắt thấp hơn mũi · ranh giới `dao_trai_phai` không sinh `nhay_diem` | 0 |
+
+Thử trên dữ liệu thật:
+
+- Lô luyện `luyen/CAB-L01` (`python src/cham_report.py`): bắt **100% (5/5)** lỗi bắt buộc Bài 3 & Bài 4 (`dao_trai_phai`, `trung_point_id`, `occ_va_out`, `pose_dao_lr`, `pose_thieu_scope`) và **100% (2/2)** lỗi điểm cộng Vị trí Bài 3 (`diem_ngoai_hop`, `nhay_diem`), **0** cờ nhầm (không cờ bẫy `khau_trang_outside` và `co_tay_bat_cheo_hop_le`).
+- Lô chấm `lo/CAB-B01`: sinh 10 cờ (6 cờ Bài 3 + 4 cờ OMS `cao` Bài 4), đã mở ảnh xác nhận toàn bộ bằng `src/xem.py` thành 10/10 lỗi thật `I-024`–`I-033` trong `ket-qua/issue_list.csv`; đối chứng 3 ca hợp lệ không bị cờ nhầm (`cab_1006` f122–188 `head=up`, `oms_0024` `ann=166` khoanh tay, `oms_0029` `ann=198` `UNCERTAIN_SCOPE`).
+- Kiểm chéo TV4 (`src/qc_oms_matna.py`): phát hiện quy tắc `mat_na_trung` ban đầu chỉ lọc `part=diagonal` nên bỏ lọt lỗi 2 mặt nạ `lap` chồng 91,6% ở `oms_0019` (`ann=131;132`), đã sửa kiểm mọi `seatbelt` và bổ sung `I-041`–`I-043` vào `ket-qua/issue_list.csv`.
+
+### Chỗ phải rà và sửa trong code AI viết
+
+1. **Dùng trung vị (`median`) thay vì trung bình (`mean`) cho `nhay_diem`:** bản nháp đầu tính dịch chuyển tâm trung bình của skeleton khiến lỗi 1 điểm đơn lẻ văng ra ngoài hộp mặt (`cab_9004` f260, `cab_1007` f90 — điểm `songmui`) kéo lệch trung bình cả skeleton > 20% và sinh cờ nhầm `nhay_diem`. Đổi sang trung vị dịch chuyển từng điểm giúp tách bạch hoàn toàn `nhay_diem` với `diem_ngoai_hop`.
+2. **Loại trừ ranh giới `dao_trai_phai` và frame hồi về sau spike 1 frame:** khi một đoạn đảo trái/phải bắt đầu và kết thúc (`cab_9002` f160/f191, `cab_1002` f30/f61), nhãn trái–phải đổi chỗ khiến hiệu toạ độ nhảy > 50% w; tương tự spike 1 frame (`cab_9001` f150, `cab_1001` f180) sẽ nhảy trở lại ở frame kế tiếp (`f+1`). Đã bổ sung kiểm tra bỏ qua cặp frame có `dao_trai_phai` và bỏ qua frame hồi về vị trí `f-1` để không tạo cờ nhầm hay lệch khoảng frame.
+3. **Ngoại lệ `head=up` cho `thu_tu_doc`:** trên `cab_1006` f122–188, tài xế ngửa đầu trước camera táp-lô nên `y_mat > y_mui` là hợp lệ (`mat_thap_hon_mui_hop_le`). Đã loại trừ điều kiện `mắt >= mũi` khi `head=up` (vẫn giữ kiểm tra `mũi >= miệng` và `mắt >= miệng`).
+4. **Không cờ `thieu_skeleton` khi khẩu trang bật `outside=1`:** chỉ cờ khi skeleton không có bất kỳ dòng nào trong `face_points.csv` (như `cab_1006` f20–80 thiếu hẳn `longmayphai`).
+
+---
 
 ## Phần 4 · OMS mặt nạ & box (TV4 · `src/qc_oms_matna.py`)
 
