@@ -48,6 +48,17 @@ def _point_in_mask(mask, x, y):
     return 0 <= ix < w and 0 <= iy < h and bool(mask[iy, ix])
 
 
+def _bbox_center(ann):
+    x, y, w, h = ann.get("bbox", [0, 0, 0, 0])
+    return float(x) + float(w) / 2, float(y) + float(h) / 2
+
+
+def _point_in_rect(point, rect):
+    x, y, w, h = rect
+    px, py = point
+    return float(x) <= px <= float(x) + float(w) and float(y) <= py <= float(y) + float(h)
+
+
 def todo6_bai2_mat_na(L, flag):
     """TODO-6: thiếu dây chéo, mask phủ cổ tay, và mask chồng nhau >30%."""
     diagonal_by_image_seat = defaultdict(list)
@@ -112,5 +123,61 @@ def todo6_bai2_mat_na(L, flag):
 
 
 def tuychon_oms_nang_cao(L, flag):
-    """Chưa triển khai; giữ hook để TV1 có thể gọi đồng nhất."""
-    return None
+    """Các quy tắc OMS nâng cao: belt, ghế theo hông và child seat."""
+    for image_id, anns in L["anh"].items():
+        persons = [a for a in anns if _cat_name(L, a) == "person"]
+        child_seats = [a for a in anns if _cat_name(L, a) == "child_seat"]
+
+        # Belt fastened trên người bị che ngực là không có căn cứ đủ chắc;
+        # người kiểm tay cần đổi thành unknown. Mã grader tương ứng là belt_doan.
+        for person in persons:
+            attrs = person.get("attributes", {})
+            visible_diagonal_on_person = any(
+                _cat_name(L, a) == "seatbelt"
+                and a.get("attributes", {}).get("part") == "diagonal"
+                and _point_in_rect(_bbox_center(a), person["bbox"])
+                for a in anns
+            )
+            if (attrs.get("belt") == "fastened" and attrs.get("occluded") is True
+                    and not visible_diagonal_on_person):
+                flag("oms", image_id, f"ann={person['id']}", "belt_khong_can_cu", "tb", "Bài 1",
+                     f"person ann={person['id']} bị che nhưng belt=fastened; rà soát thành unknown")
+
+        # Seat theo hông: dùng trung điểm hai mốc hông 12/13 và vùng ghế của lô.
+        for person in persons:
+            seat = person.get("attributes", {}).get("seat")
+            pts = L["pose"].get(int(person["id"]), {})
+            hips = [pts.get(p) for p in (12, 13)]
+            hips = [p for p in hips if p and p.get("x") not in (None, "")
+                    and p.get("occluded") == "0" and p.get("outside") == "0"]
+            if len(hips) != 2 or not seat:
+                continue
+            midpoint = ((float(hips[0]["x"]) + float(hips[1]["x"])) / 2,
+                        (float(hips[0]["y"]) + float(hips[1]["y"])) / 2)
+            inferred = next((s for s, rect in L["vung_ghe"].items()
+                             if _point_in_rect(midpoint, rect)), None)
+            same_seat_diagonal = any(
+                _cat_name(L, a) == "seatbelt"
+                and a.get("attributes", {}).get("part") == "diagonal"
+                and a.get("attributes", {}).get("seat") == seat
+                for a in anns
+            )
+            if inferred and inferred != seat and not same_seat_diagonal:
+                flag("oms", image_id, f"ann={person['id']}", "seat_theo_hong", "tb", "Bài 1 × Bài 4",
+                     f"seat={seat} nhưng trung điểm hông ở {inferred}; kiểm lại theo so_do_ghe.json")
+
+        # Child seat phải có đúng quan hệ với person child cùng seat. Chỉ dùng
+        # tâm bbox để tránh cờ nhầm do các box chỉ chạm nhau ở biên.
+        for child_seat in child_seats:
+            cs_seat = child_seat.get("attributes", {}).get("seat")
+            children = [p for p in persons if p.get("attributes", {}).get("age") == "child"]
+            inside = [p for p in children if _point_in_rect(_bbox_center(p), child_seat["bbox"])]
+            same_seat = [p for p in children if p.get("attributes", {}).get("seat") == cs_seat]
+            same_seat_person = [p for p in persons if p.get("attributes", {}).get("seat") == cs_seat]
+            if same_seat_person and not same_seat:
+                flag("oms", image_id, f"ann={child_seat['id']}", "ghe_tre_khong_tre", "tb", "Bài 1",
+                     f"child_seat ann={child_seat['id']} ghế {cs_seat} không có person age=child cùng ghế")
+            for child in inside:
+                if child.get("attributes", {}).get("seat") != cs_seat:
+                    flag("oms", image_id, f"ann={child_seat['id']};{child['id']}", "ghe_tre_lech", "tb", "Bài 1",
+                         f"person child ann={child['id']} nằm trong child_seat ann={child_seat['id']} nhưng seat khác")
