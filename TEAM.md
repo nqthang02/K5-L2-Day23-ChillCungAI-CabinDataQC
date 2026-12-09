@@ -1,14 +1,14 @@
 # Nhóm Day 23 · Cabin Data QC
 
-- Tên nhóm: `<Điền tên nhóm>`
-- Level/lớp: `<Điền L2 hoặc L3 / lớp>`
-- URL fork public: `<Điền URL fork public>`
+- Tên nhóm: `ChillCungAI`
+- Level/lớp: `K5 · L2`
+- URL fork public: `https://github.com/nqthang02/K5-L2-Day23-ChillCungAI-CabinDataQC`
 
 ## Phân công 4 thành viên (độc lập theo mảng, khối lượng tương đương)
 
 | MSSV | Họ và tên | Phần việc | Người kiểm chéo |
 | --- | --- | --- | --- |
-| `<MSSV TV1>` | `<Họ tên TV1>` (TV1) | **Mảng Hồ sơ + Tích hợp**: Code `TODO-1`, `TODO-2` (+ tùy chọn `danh_tinh_nang_cao`) trong `src/qc_hoso.py` (nhớ bỏ `hoso_thieu_phieu_co_ban`); xác nhận 5–6 cờ `hoso`; setup fork, tích hợp 4 module vào `src/kiem_cabin.py`, chạy `CAB-L01`/`CAB-B01` và soát hồ sơ nộp. | TV4 |
+| `2A202603186` | `Nguyễn Hoài Nam` (TV1) | **Mảng Hồ sơ + Tích hợp**: Code `TODO-1`, `TODO-2` (+ tùy chọn `danh_tinh_nang_cao`) trong `src/qc_hoso.py` (nhớ bỏ `hoso_thieu_phieu_co_ban`); xác nhận 5–6 cờ `hoso`; setup fork, tích hợp 4 module vào `src/kiem_cabin.py`, chạy `CAB-L01`/`CAB-B01` và soát hồ sơ nộp. | TV4 |
 | `<MSSV TV2>` | `<Họ tên TV2>` (TV2) | **Mảng DMS (Sự kiện & EAR) + `prompt_ai.md`**: Code `TODO-3`, `TODO-4` (+ tùy chọn `dms_mar_kich_ban`) trong `src/qc_dms_sukien.py`; dùng `xem.py` xác nhận 5–6 cờ `dms` (sự kiện & EAR); viết hoàn chỉnh `ket-qua/prompt_ai.md` (prompt 4 phần + test 5 ca sai, 5 ca đúng). | TV1 |
 | `<MSSV TV3>` | `<Họ tên TV3>` (TV3) | **Mảng Landmark & Pose (Bài 3 + Bài 4) + `issue_list.csv`**: Code `TODO-5`, `TODO-7` (+ tùy chọn `bai3_vi_tri`) trong `src/qc_landmark_pose.py`; dùng `xem.py` xác nhận 5–6 cờ Bài 3 và **toàn bộ cờ OMS mức `cao` phần Bài 4 (pose)**; gộp và chuẩn hóa `ket-qua/issue_list.csv` (≥20 cờ, đủ mọi cờ OMS `cao`). | TV2 |
 | `<MSSV TV4>` | `<Họ tên TV4>` (TV4) | **Mảng OMS (Mặt nạ dây & Box) + Ô 4 (`group_report.md`)**: Code `TODO-6` (+ tùy chọn `oms_nang_cao`, rà soát `oms_bai1_co_ban`) trong `src/qc_oms_matna.py`; dùng `xem.py` xác nhận **toàn bộ cờ OMS mức `cao` phần Bài 1 & Bài 2** + kiểm tay 2–3 mẫu ngoài cờ; hoàn thiện `report/team/group_report.md` (Ô 4 & quyết định lô). | TV3 |
