@@ -71,7 +71,80 @@ Thử trên dữ liệu thật:
 
 ## Phần 2 · DMS sự kiện & EAR (TV2 · `src/qc_dms_sukien.py`)
 
-_TV2 điền: prompt 4 phần, 5 ca sai / 5 ca đúng, chỗ phải sửa._
+### Prompt
+
+1. **Dữ liệu vào**
+   - `dms/frames.csv`: clip, frame, face_x1..face_y2, eye (`open|half|closed|occluded`), mouth
+     (`closed|talk|yawn|occluded`), head, gaze (`road|mirror|cluster|side|phone`), can_review. 30 fps.
+   - `dms/events.csv`: row, clip, event (`yawn|eyes_closed|phone`), start, end — frame, **tính cả hai đầu**.
+   - `dms/face_points.csv`: clip, frame, group, skeleton, point_id (0–49), x, y, occluded, outside.
+     Trái/phải **theo ảnh**: mattrai 14–21, matphai 22–29, môi trong 42–49.
+   - `hoso/kich_ban.csv`: scenario, su_kien_ky_vong (vd `yawn=2`); `hoso/manifest.csv` nối file -> scenario.
+   - Đã nạp sẵn: `L["frames"][clip]` (list dòng, sắp theo frame), `L["events"][clip]`, `L["diem"][(clip, frame)]`,
+     `L["kich_ban"]`, `L["manifest"]`. Hàm có sẵn trong `cabin_chuan`: `ear_mat(diem, "mattrai")`, `mar(diem)`,
+     `runs(list_bool)` trả các đoạn True liên tiếp, hằng `GIA_TRI`, `SO_FRAME_TOI_THIEU = {eyes_closed: 16, yawn: 30, phone: 30}`.
+2. **Quy tắc** (chép từ docstring TODO-3/4 của `kiem_cabin.py`, guideline Day 21 và `docs/ma-quy-tac.md`, không đoán)
+   - TODO-3a: trong sự kiện `eyes_closed` không được có frame `eye=open`; sự kiện `yawn`/`phone` phải có ≥ 1/2 số frame
+     `mouth=yawn`/`gaze=phone` -> `su_kien_vs_frame`.
+   - TODO-3b: đoạn `eye=closed` liên tục ≥ 16 frame, `mouth=yawn` ≥ 30, `gaze=phone` ≥ 30 mà sự kiện cùng loại phủ
+     < 1/2 đoạn -> `frame_thieu_su_kien`.
+   - TODO-3c/d: nhãn frame rỗng hoặc ngoài `GIA_TRI` -> `gia_tri_khong_hop_le`; hai sự kiện cùng loại chồng nhau -> `chong_lan`.
+   - TODO-4: EAR từng mắt (6 trên 8 điểm: khoé 14/18, cặp đứng 15–21, 17–19; mắt phải 22/26, 23–29, 25–27).
+     Mức mở của **từng clip** = trung vị EAR ở các frame `eye=open` của chính clip đó. Đoạn ≥ 5 frame `eye=open` mà
+     EAR < 45% mức mở (mỗi mắt xét riêng) -> `ear_vs_nhan`. **Không** dùng ngưỡng chung 0,2.
+   - (+) MAR môi trong (42/46 ngang, 44/48 đứng) cao ≥ 10 frame mà mouth không phải `yawn` -> `mar_vs_nhan`;
+     số sự kiện khác `su_kien_ky_vong` của kịch bản -> `lech_kich_ban` (cờ cấp clip, vi_tri trống).
+3. **Kết quả ra**: gọi `flag(phan, doi_tuong, vi_tri, quy_tac, muc, bai, chi_tiet)` với `phan = "dms"`,
+   `doi_tuong = clip`, `vi_tri = "start-end"` (gộp frame liền nhau thành đoạn).
+4. **Ràng buộc**: chỉ thư viện chuẩn (statistics, collections, re); hàm nhận `(L, flag)` và **không** `import kiem_cabin`;
+   không đọc ảnh/video; không sửa dữ liệu đầu vào; mỗi cờ là câu hỏi cho người kiểm, ghi số liệu vào `chi_tiet`.
+
+### Thử trước khi tin (`python -m unittest tests/test_qc_dms_sukien.py -v`)
+
+Dữ liệu thử dựng tay, mỗi ca là một clip riêng. Mắt dựng sao cho EAR = h/30 (mở 0,30), miệng MAR = m/40.
+
+| Bộ thử | 5 ca SAI cố ý (kỳ vọng cờ) | Cờ ra | 5 ca ĐÚNG (kỳ vọng 0 cờ) | Cờ ra |
+|---|---|---|---|---|
+| TODO-3 sự kiện ↔ frame | sự kiện ngáp đặt lệch 50 frame · sự kiện nhắm mắt có 5 frame open · nhắm 20 frame không sự kiện · `eye=blink` · hai sự kiện phone chồng nhau | 6 cờ đúng mã, đúng đoạn (ca 1 ra 2 cờ: sự kiện sai chỗ + đoạn ngáp thật thiếu sự kiện, đúng kỳ vọng) | ngáp khớp sự kiện · nhắm khớp sự kiện · chớp mắt 10 frame (< 16) · phone gõ đảo end/start · hai sự kiện phone nối tiếp không chồng | 0 |
+| TODO-4 EAR theo clip | cả hai mắt thấp 8 frame · chỉ mắt trái thấp 6 frame (nghi lóa kính) · đúng 5 frame (biên) · người đeo kính (mở 0,20) nhắm 10 frame · chỉ mắt phải 7 frame | 5/5 đúng mã, đúng đoạn | đeo kính EAR 0,20 cả clip · chớp 4 frame (< 5) · EAR thấp nhưng nhãn `closed` · nheo mắt 60% mức mở · mắt bị che, thiếu điểm | 0 |
+| (+) MAR / kịch bản | MAR 0,9 mà `closed` 12 frame · ngáp ghi `talk` · đúng 10 frame (biên) · kịch bản `yawn=2` chỉ diễn 1 · kịch bản `phone=1` không có | 5/5 đúng mã | ngáp ghi `yawn` · nói chuyện MAR 0,2 · MAR cao 9 frame · khẩu trang `mouth=occluded` · diễn đủ 2 lần ngáp nhưng thiếu 1 sự kiện | 0 |
+
+Đối chứng ngưỡng chung (`test_doi_chung_nguong_chung_0_2`): clip đeo kính EAR mở ≈ 0,197 -> ngưỡng chung 0,2 cờ nhầm
+**60/60 frame**; ngưỡng theo clip ra 0 cờ.
+
+Thử bộ test có bắt được lỗi không: cố ý làm hỏng code rồi chạy lại, test đều **fail** đúng chỗ:
+ngưỡng EAR chung 0,2 (2 test fail) · bỏ chuẩn hoá sự kiện gõ đảo (ca đúng TODO-3 fail) · kịch bản chỉ đếm sự kiện (ca đúng MAR/kịch bản fail).
+
+Thử trên dữ liệu thật:
+
+- Lô luyện `luyen/CAB-L01` (`python src/cham_report.py`): bắt **3/3** lỗi DMS thuộc TODO-3/4 (CAB-L01-001 ngáp lệch,
+  003 nhắm mắt thiếu sự kiện, 009 nhãn mắt sai), **0** cờ DMS nhầm; **không** cờ bẫy CAB-L01-005 (đeo kính, EAR mở ~0,21).
+  Ngưỡng chung 0,2 trên cùng clip cab_9002 cờ nhầm 75 frame.
+- Hiệu chỉnh MAR trên cả hai lô: `talk` ≤ 0,29, `yawn` ≥ 0,59 -> chọn ngưỡng 0,5 và đoạn ≥ 10 frame để bỏ frame chuyển tiếp.
+- Lô chấm `lo/CAB-B01`: 10 cờ từ TODO-3/4 và MAR (cab_1001, 1003, 1004, 1007, 1008), mở bằng `xem.py` để xác nhận
+  rồi ghi vào `issue_list.csv`. Ca cần người quyết: cab_1003 154-171 chỉ **mắt trái** EAR thấp -> nghi lóa kính (sửa điểm Bài 3)
+  chứ không phải nhãn sai.
+
+### Chỗ phải rà và sửa trong code AI viết
+
+Đã sửa so với bản AI đầu tiên (thấy khi chạy lô luyện):
+
+1. Sự kiện gõ đảo end < start bị bỏ qua khi tính độ phủ -> TODO-3b báo thêm `frame_thieu_su_kien` cho cab_9003 100-239
+   (sai mã, thành cờ nhầm). Sửa: chuẩn hoá (min, max) khi tính độ phủ; lỗi gõ đảo để checker `end_nho_hon_start` báo.
+2. Sự kiện quá ngắn (cab_9004 48-53, chớp mắt 6 frame) bị TODO-3a báo thêm `su_kien_vs_frame` -> cờ nhầm.
+   Sửa: TODO-3a/3d bỏ sự kiện đã bị checker cơ bản báo (đảo hoặc < `SO_FRAME_TOI_THIEU`).
+3. `lech_kich_ban` ban đầu chỉ đếm sự kiện -> cờ cab_9002, cab_9004 chỉ là hệ quả của thiếu sự kiện / sự kiện quá ngắn.
+   Sửa: chỉ cờ khi **cả** số sự kiện hợp lệ **lẫn** số đoạn nhãn frame đều khác kịch bản (người diễn làm khác kịch bản);
+   nếu nhãn frame khớp kịch bản thì đó là lỗi gán sự kiện, TODO-3 đã báo.
+4. Tách code ra mô-đun riêng mà `import kiem_cabin` thì tạo bản FLAGS thứ hai, cờ không vào report.
+   Sửa: hàm nhận `flag` làm tham số; `kiem_cabin.py` chỉ gọi `qc_dms_sukien.<ham>(L, flag)`.
+
+Điểm đã kiểm tay trước khi tin (dễ sai nếu để AI đoán):
+
+5. Ngưỡng EAR phải theo từng clip (trung vị lúc `eye=open`), mỗi mắt riêng; gộp đoạn của hai mắt thành một cờ để
+   không đếm đôi. Frame thiếu điểm mắt (Outside) trả EAR `None` và không bị coi là "thấp".
+6. MAR bỏ qua `mouth=occluded` (khẩu trang: môi Outside là hợp lệ, CAB-L01-012).
+7. start/end tính cả hai đầu: độ dài = end − start + 1; vi_tri dùng số frame thật (`rows[i]["frame"]`), không dùng chỉ số list.
 
 ## Phần 3 · Landmark & Pose (TV3 · `src/qc_landmark_pose.py`)
 
