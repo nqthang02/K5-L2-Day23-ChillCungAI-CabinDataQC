@@ -43,6 +43,8 @@ dms,cab_1002,30-60,dao_trai_phai,cao,Bài 3,đảo trái/phải theo ảnh tại
 dms,cab_1005,200-209,trung_point_id,cao,Bài 3,Point ID lặp trong group: [20]
 dms,cab_1006,20-80,thieu_skeleton,cao,Bài 3,thiếu hẳn skeleton: longmayphai
 dms,cab_1006,220-230,occ_va_out,cao,Bài 3,điểm [27] vừa occluded=1 vừa outside=1
+oms,17,ann=117,thieu_mat_na,cao,Bài 2,person ann=117 ghế S2: belt=fastened nhưng thiếu mask diagonal
+oms,21,ann=146;145,mat_na_phu_tay,cao,Bài 2,mask ann=146 phủ cổ tay point=10 của person ann=145
 oms,23,ann=160,pose_dao_lr,cao,Bài 4,đảo L/R theo ảnh (L là số lẻ bên trái ảnh): vai x(7)=391.1 >= x(6)=219.1; hông x(13)=359.5 >= x(12)=247.9
 oms,26,ann=180,pose_occ_out,cao,Bài 4,điểm pose [14] vừa occluded=1 vừa outside=1
 oms,28,ann=194,pose_thieu_scope,cao,Bài 4,chỉ 5/17 điểm Visible (còn mốc đầu 1–5) nhưng chưa gắn UNCERTAIN_SCOPE
