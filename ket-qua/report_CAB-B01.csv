@@ -54,5 +54,9 @@ hoso,cab_2078.mp4,ghi_chu,danh_tinh_gps_nang_cao,cao,Ô 2,toạ độ không ghi
 hoso,tran.thi.binh_dms03.mp4,file,danh_tinh_ten_nang_cao,cao,Ô 2,tên người chữ thường trong cột file: đổi tên theo person_id
 hoso,cab_2276.mp4,ghi_chu,danh_tinh_bien_so,cao,Ô 2,biển số xe trong cột ghi_chu: xoá hoặc che
 dms,cab_1008,124-175,mar_vs_nhan,thap,DMS × Bài 3,"MAR ~0.91 >= 0.5 nhưng mouth={'closed': 20, 'talk': 32}"
+oms,15,ann=107,seat_theo_hong,tb,Bài 1 × Bài 4,seat=S5 nhưng trung điểm hông ở S4; kiểm lại theo so_do_ghe.json
+oms,15,ann=106;107,ghe_tre_lech,tb,Bài 1,person child ann=107 nằm trong child_seat ann=106 nhưng seat khác
+oms,33,ann=219,belt_khong_can_cu,tb,Bài 1,person ann=219 bị che nhưng belt=fastened; rà soát thành unknown
+oms,38,ann=246,seat_theo_hong,tb,Bài 1 × Bài 4,seat=S4 nhưng trung điểm hông ở S3; kiểm lại theo so_do_ghe.json
 dms,cab_1001,180-180,nhay_diem,tb,Bài 3,skeleton nhảy > 10% bề rộng mặt: moingoai (18.2% w)
 dms,cab_1007,90-90,diem_ngoai_hop,tb,Bài 3,điểm [11] nằm ngoài hộp mặt
